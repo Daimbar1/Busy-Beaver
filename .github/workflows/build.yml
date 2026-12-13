@@ -17,7 +17,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
       - run: gradle --no-daemon :app:assembleDebug
       - run: cp app/build/outputs/apk/debug/app-debug.apk Busy-Beaver.apk
       - uses: actions/upload-artifact@v4
