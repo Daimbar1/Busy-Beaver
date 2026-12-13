@@ -1,0 +1,3 @@
+# Busy Beaver
+A single-task helper for Android tablets with locally processed AI task breakdowns, 20 unique branches, a growing dam and automatic reset.
+Download the APK from the latest successful GitHub Actions run. ARM64 Android 8+ is required; local model performance varies by device. The first task asks permission to download the Qwen3 0.6B model (approximately 614 MB). Task text stays on the device. No cloud AI account or paid credits are needed. This is an experimental debug build; test output quality and safety before independent child use. The model's instructions and output validation are not a guarantee of safe or correct advice.
