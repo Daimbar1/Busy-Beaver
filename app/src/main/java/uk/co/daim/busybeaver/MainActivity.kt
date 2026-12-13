@@ -29,9 +29,9 @@ class MainActivity : Activity() {
     private val executor = Executors.newSingleThreadExecutor()
     private val busy = AtomicBoolean(false)
     private var engine: Engine? = null
-    private val model by lazy { File(filesDir, "Qwen3-0.6B.litertlm") }
-    private val modelUrl = "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/e6687177e00897731e7716267eebd4eba0dde7c2/Qwen3-0.6B.litertlm"
-    private val sha = "c5f39b4191926786c3e6668b62af4d6eb15248dfc7a5348252a9b406f33f2108"
+    private val model by lazy { File(filesDir, "Qwen3-1.7B-q4.litertlm") }
+    private val modelUrl = "https://huggingface.co/litert-community/Qwen3-1.7B/resolve/87603f0ff3fe74b9b77ed0477edb773b4b596f32/Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm"
+    private val sha = "2a72330b504a6596d53a2c00923c57173b10f1b83e6a541213ffec08d1fc5de8"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,7 +76,7 @@ class MainActivity : Activity() {
                 if (model.exists()) runTask(task, id, false)
                 else AlertDialog.Builder(this@MainActivity)
                     .setTitle("Set up offline AI")
-                    .setMessage("Download the AI model once (614 MB). After that, Busy Beaver works without the internet. Use Wi-Fi if possible.")
+                    .setMessage("Download the improved AI model once (977 MB). After that, Busy Beaver works without the internet. Use Wi-Fi if possible.")
                     .setPositiveButton("Download") { _, _ -> runTask(task, id, true) }
                     .setNegativeButton("Not now") { _, _ -> busy.set(false); error(id, "AI setup needed.") }
                     .setOnCancelListener { busy.set(false); error(id, "AI setup needed.") }
@@ -86,7 +86,7 @@ class MainActivity : Activity() {
     }
 
     private fun download(id: Int) {
-        if (filesDir.usableSpace < 900_000_000L) throw IllegalStateException("Not enough space for AI.")
+        if (filesDir.usableSpace < 1_300_000_000L) throw IllegalStateException("Not enough space for AI.")
         val temp = File(filesDir, "model.part")
         val digest = MessageDigest.getInstance("SHA-256")
         val connection = URL(modelUrl).openConnection() as HttpsURLConnection
@@ -104,12 +104,13 @@ class MainActivity : Activity() {
                     val n = input.read(buffer)
                     if (n < 0) break
                     output.write(buffer, 0, n); digest.update(buffer, 0, n); count += n
-                    val percent = if (size > 0) (count * 100 / size).toInt() else (count / 6_140_000).toInt().coerceAtMost(99)
+                    val percent = if (size > 0) (count * 100 / size).toInt() else (count / 9_770_000).toInt().coerceAtMost(99)
                     if (percent != last) { last = percent; progress(id, "Downloading AI… $percent%") }
                 }
             } }
             check(digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) } == sha) { "AI download incomplete." }
             check(temp.renameTo(model)) { "Could not save AI." }
+            File(filesDir, "Qwen3-0.6B.litertlm").delete()
         } finally { connection.disconnect(); if (temp.exists()) temp.delete() }
     }
 
@@ -127,7 +128,7 @@ class MainActivity : Activity() {
                 for (attempt in 0..1) {
                     val prompt = """Break down this task: """ + JSONObject.quote(task) + """
 Make an ordered checklist for this exact task, not a different task.
-One small physical action per step. Use short British English commands. 1 to 20 steps. No combined actions, praise or explanations.
+One small concrete action per step, in practical order. Include the objects to get, where to put things, and any necessary preparation. Split broad actions into manageable parts. Use short British English commands. Use as many steps as needed, 1 to 20. Do not invent irrelevant steps or repeat actions. No combined actions, praise or explanations.
 If the task is unclear, use status clarify. If unsafe for a child alone (including medicine, weapons, drugs, sexual content, illegal acts, chemicals or hot appliances), use status adult. For immediate danger use status urgent.
 Return a JSON object with two keys: status and steps. Status must be ok, clarify, adult or urgent. Steps must be an array of strings; leave it empty unless status is ok.
 Task to break down: """ + JSONObject.quote(task) + (if (attempt == 1) "\nOnly write steps that directly help complete this task. Do not copy a previous checklist." else "") + "\n/no_think"
